@@ -1,9 +1,15 @@
 # Ignore the entire data folder
 /data/
 
-# Optional: if you want to ignore models and results folders as well
+# Ignore models and results folders as well
 /models/
 /results/
+
+# Ignore Jupyter notebook checkpoints
+**/.ipynb_checkpoints/
+
+# Ignore Neptune local data
+**/.neptune/
 
 # Ignore Python cache files
 __pycache__/
