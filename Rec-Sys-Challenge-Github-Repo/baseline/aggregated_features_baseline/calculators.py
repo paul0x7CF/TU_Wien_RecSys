@@ -157,3 +157,78 @@ class StatsFeaturesCalculator(Calculator):
                     )
                 pointer += len(self._unique_values[column])
         return features
+
+
+class ProductPropensityCalculator(Calculator):
+    """
+    Computes, for each relevant client, a 100‐dim vector of “did‐buy‐SKU?” flags
+    where the 100 SKUs come from input/propensity_sku.npy.
+    """
+
+    def __init__(self, data_dir: str, relevant_clients: np.ndarray):
+        """
+        - data_dir: path to the challenge folder (so we can load input/propensity_sku.npy).
+        - relevant_clients: a (N,) array of all client IDs we care about,
+                            in exactly the order we want the output rows to appear.
+        """
+        # 1) Load the list of 100 SKUs (dtype=int64, shape=(100,))
+        path_to_sku_list = os.path.join(data_dir, "input", "propensity_sku.npy")
+        self.top_100_skus: np.ndarray = np.load(path_to_sku_list)
+
+        # 2) We'll keep them as a pandas.Index for fast get_loc()
+        self.top_100_skus_index: pd.Index = pd.Index(self.top_100_skus)
+
+        # 3) Keep the relevant_clients array so we can "expand" to all N rows
+        self.relevant_clients: np.ndarray = relevant_clients
+
+        # 4) Under the hood, we'll use a StatsFeaturesCalculator to do the raw counting.
+        #    It only needs “column='sku'” and our list of 100 SKUs (as an Index).
+        from baseline.aggregated_features_baseline.calculators import StatsFeaturesCalculator
+        self._count_calc = StatsFeaturesCalculator(
+            column="sku",
+            unique_values=self.top_100_skus_index
+        )
+
+        # Final feature size is 100.
+        self._size = len(self.top_100_skus)
+
+    @property
+    def features_size(self) -> int:
+        return self._size
+
+    def compute_features(self, events: pd.DataFrame) -> np.ndarray:
+        """
+        - events: DataFrame *already filtered* to only product_buy rows for relevant clients.
+                  Should have columns ["client_id", "sku", ...].
+        Returns:
+          a NumPy array of shape (N, 100), dtype=float16, where N = len(relevant_clients).
+          Row i corresponds to relevant_clients[i].
+        """
+        # 1) Use StatsFeaturesCalculator to get a (U × 100) raw count matrix,
+        #    where U = number of users in `events`.
+        raw_counts = self._count_calc.compute_features(events)  
+        # raw_counts[u, j] = how many times "that user" bought the j-th SKU in top_100_skus.
+
+        # 2) Convert counts → binary flags (1 if count>0, else 0)
+        sku_flags = (raw_counts > 0).astype(EMBEDDINGS_DTYPE)
+        # sku_flags.shape = (U, 100)
+
+        # 3) Figure out “which user is in which row of raw_counts / sku_flags”
+        unique_buy_users = events["client_id"].unique().tolist()
+        user_index_map = {user_id: idx for idx, user_id in enumerate(unique_buy_users)}
+        # Now user_index_map[u] = row index (0..U-1) of that user in sku_flags.
+
+        # 4) Create an all-zero output of shape (N, 100) for all relevant_clients
+        N = len(self.relevant_clients)
+        M = self._size  # 100
+        expanded_block = np.zeros((N, M), dtype=EMBEDDINGS_DTYPE)
+
+        # 5) For each relevant client, if they appear in user_index_map,
+        #    copy that row from sku_flags → expanded_block.
+        for i, user_id in enumerate(self.relevant_clients):
+            if user_id in user_index_map:
+                idx_in_flags = user_index_map[user_id]
+                expanded_block[i, :] = sku_flags[idx_in_flags, :]
+            # else leave row as all zeros
+
+        return expanded_block

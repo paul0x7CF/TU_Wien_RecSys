@@ -6,6 +6,7 @@ from baseline.aggregated_features_baseline.calculators import (
     Calculator,
     StatsFeaturesCalculator,
     QueryFeaturesCalculator,
+    ProductPropensityCalculator
 )
 from baseline.aggregated_features_baseline.constants import (
     EventTypes,
@@ -149,6 +150,13 @@ class FeaturesAggregator:
                 max_date=max_date,
                 columns=columns,
                 unique_values=unique_values,
+            )
+        if event_type is EventTypes.PRODUCT_BUY:
+            # We assume `df` here is already filtered to only product_buy rows
+            # and that self._relevant_client_ids was set in __init__.
+            return ProductPropensityCalculator(
+                data_dir=self.data_dir,                     # you need to store data_dir in __init__
+                relevant_clients=self._relevant_client_ids
             )
 
     def _filter_events_to_relevant_clients(
