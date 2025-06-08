@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import List
 from pytorch_lightning.callbacks import RichProgressBar
 from pytorch_lightning.loggers import NeptuneLogger
+from pytorch_lightning.loggers import CSVLogger
 
 from data_utils.data_dir import DataDir
 from validator.validate import (
@@ -47,6 +48,7 @@ logger.setLevel(level=logging.INFO)
 
 def run_training(
     task_settings: TaskSettings,
+    task: ValidTasks,
     embeddings: np.ndarray,
     client_ids: np.ndarray,
     target_data: TargetData,
@@ -95,11 +97,16 @@ def run_training(
     else:
         device_count = int(devices)
 
+    csv_logger = CSVLogger(
+    save_dir="results/logs",
+    name=task.value
+    )
+
     trainer = pl.Trainer(
         accelerator=accelerator,
         devices=device_count,
         max_epochs=MAX_EPOCH,
-        logger=neptune_logger,
+        logger=[neptune_logger, csv_logger],
         callbacks=RichProgressBar(leave=True),
         log_every_n_steps=5000,
     )
@@ -163,6 +170,7 @@ def run_tasks(
         logger.info("Running training")
         run_training(
             task_settings=task_settings,
+            task=task,
             embeddings=transformed_embeddings,
             client_ids=transformed_client_ids,
             target_data=target_data,
