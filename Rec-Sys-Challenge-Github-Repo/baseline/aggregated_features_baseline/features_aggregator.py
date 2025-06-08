@@ -1,6 +1,7 @@
 from typing import List, Tuple, Dict
 import numpy as np
 import pandas as pd
+import os
 from tqdm import tqdm
 from baseline.aggregated_features_baseline.calculators import (
     Calculator,
@@ -142,6 +143,29 @@ class FeaturesAggregator:
             return QueryFeaturesCalculator(
                 query_column=QUERY_COLUMN, single_query=df.iloc[0][QUERY_COLUMN]
             )
+            
+        elif event_type is EventTypes.PRODUCT_BUY:
+            max_date = df["timestamp"].max()
+            BASE_DIR = os.path.abspath(
+                os.path.join(os.path.dirname(__file__), os.pardir, os.pardir, os.pardir)
+            )
+            PROPENSITY_SKUS_PATH = os.path.join(
+                BASE_DIR, "data", "target", "propensity_sku.npy"
+            )
+            raw_skus = np.load(PROPENSITY_SKUS_PATH)
+            # 1) in eine pandas Series packen
+            skus_series = pd.Series(raw_skus)
+            # 2) zu numerisch konvertieren, Fehler->NaN
+            skus_series = pd.to_numeric(skus_series, errors="coerce")
+            # 3) alle NaNs und negativen o.ä. rauswerfen und zu int casten
+            skus_series = skus_series.dropna().astype(np.int64)
+            # 4) zurück ins numpy‐Array
+            PROPENSITY_SKUS = skus_series.values
+            return ProductPropensityCalculator(
+                skus=PROPENSITY_SKUS,
+                max_date=max_date,
+                window_days=14,
+        )
         else:
             max_date = df["timestamp"].max()
             unique_values = get_top_values(df, columns, self.top_n)
@@ -150,13 +174,6 @@ class FeaturesAggregator:
                 max_date=max_date,
                 columns=columns,
                 unique_values=unique_values,
-            )
-        if event_type is EventTypes.PRODUCT_BUY:
-            # We assume `df` here is already filtered to only product_buy rows
-            # and that self._relevant_client_ids was set in __init__.
-            return ProductPropensityCalculator(
-                data_dir=self.data_dir,                     # you need to store data_dir in __init__
-                relevant_clients=self._relevant_client_ids
             )
 
     def _filter_events_to_relevant_clients(
@@ -213,7 +230,8 @@ class FeaturesAggregator:
         """
         client_ids = []
         embeddings = []
-        for client_id in tqdm(self._aggregated_features.keys()):
+        #for client_id in tqdm(self._aggregated_features.keys()):
+        for client_id in tqdm(self._relevant_client_ids):
             client_ids.append(client_id)
             embeddings_for_client: List[np.ndarray] = []
             for event_type in EVENT_TYPE_TO_COLUMNS.keys():

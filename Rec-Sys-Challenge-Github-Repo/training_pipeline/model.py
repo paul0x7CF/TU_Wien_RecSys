@@ -111,6 +111,7 @@ class UniversalModel(pl.LightningModule):
             "train_loss",
             loss,
             on_step=True,
+            on_epoch=True,
             prog_bar=True,
             logger=True,
         )
@@ -120,7 +121,7 @@ class UniversalModel(pl.LightningModule):
         x, y = val_batch
         preds = self.forward(x)
         loss = self.loss_fn(preds, y)
-        self.log("val_loss", loss, prog_bar=True, logger=True)
+        self.log("val_loss", loss, on_epoch=True, prog_bar=True, logger=True)
 
         self.metric_calculator.update(
             predictions=preds,
