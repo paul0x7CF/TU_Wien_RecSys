@@ -90,9 +90,14 @@ def run_training(
         metrics_tracker=task_settings.metrics_tracker,
     )
 
+    if isinstance(devices, (list, tuple)):
+        device_count = int(devices[0])
+    else:
+        device_count = int(devices)
+
     trainer = pl.Trainer(
         accelerator=accelerator,
-        devices=devices,
+        devices=device_count,
         max_epochs=MAX_EPOCH,
         logger=neptune_logger,
         callbacks=RichProgressBar(leave=True),
