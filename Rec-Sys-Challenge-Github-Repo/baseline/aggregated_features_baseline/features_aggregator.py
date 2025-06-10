@@ -5,16 +5,20 @@ import os
 from tqdm import tqdm
 from baseline.aggregated_features_baseline.calculators import (
     Calculator,
-    StatsFeaturesCalculator,
-    QueryFeaturesCalculator,
-    ProductPropensityCalculator
+    CombinedCalculator
 )
+
 from baseline.aggregated_features_baseline.constants import (
     EventTypes,
     EVENT_TYPE_TO_COLUMNS,
     QUERY_COLUMN,
     EMBEDDINGS_DTYPE,
 )
+
+from baseline.aggregated_features_baseline.calculators.statsFeaturesCalculator import StatsFeaturesCalculator
+from baseline.aggregated_features_baseline.calculators.productPropensityCalculator import ProductPropensityCalculator
+from baseline.aggregated_features_baseline.calculators.categoryPropensityCalculator import CategoryPropensityCalculator
+from baseline.aggregated_features_baseline.calculators.queryFeaturesCalculator import QueryFeaturesCalculator
 
 
 def get_top_values(
@@ -161,11 +165,24 @@ class FeaturesAggregator:
             skus_series = skus_series.dropna().astype(np.int64)
             # 4) zurück ins numpy‐Array
             PROPENSITY_SKUS = skus_series.values
-            return ProductPropensityCalculator(
+            
+            productPropensityCalculator = ProductPropensityCalculator(
                 skus=PROPENSITY_SKUS,
                 max_date=max_date,
                 window_days=14,
-        )
+            )
+
+            categoryPropensityCalculator = CategoryPropensityCalculator(
+                max_date=max_date,
+                window_days=7,
+            )
+
+            return CombinedCalculator(
+                calculators=[
+                    productPropensityCalculator,
+                    categoryPropensityCalculator,
+                ]
+            )
         else:
             max_date = df["timestamp"].max()
             unique_values = get_top_values(df, columns, self.top_n)
