@@ -8,6 +8,8 @@ from baseline.aggregated_features_baseline.calculators import (
     CombinedCalculator
 )
 
+from baseline.aggregated_features_baseline.data_service import setup_data_service
+
 from baseline.aggregated_features_baseline.constants import (
     EventTypes,
     EVENT_TYPE_TO_COLUMNS,
@@ -66,6 +68,8 @@ class FeaturesAggregator:
         self._aggregated_features: Dict[int, Dict[EventTypes, np.ndarray]] = {}
         self._features_sizes: Dict[EventTypes, int] = {}
         self._relevant_client_ids = relevant_client_ids
+
+        setup_data_service()
 
     @property
     def _total_dimension(self):
@@ -150,24 +154,8 @@ class FeaturesAggregator:
             
         elif event_type is EventTypes.PRODUCT_BUY:
             max_date = df["timestamp"].max()
-            BASE_DIR = os.path.abspath(
-                os.path.join(os.path.dirname(__file__), os.pardir, os.pardir, os.pardir)
-            )
-            PROPENSITY_SKUS_PATH = os.path.join(
-                BASE_DIR, "data", "target", "propensity_sku.npy"
-            )
-            raw_skus = np.load(PROPENSITY_SKUS_PATH)
-            # 1) in eine pandas Series packen
-            skus_series = pd.Series(raw_skus)
-            # 2) zu numerisch konvertieren, Fehler->NaN
-            skus_series = pd.to_numeric(skus_series, errors="coerce")
-            # 3) alle NaNs und negativen o.ä. rauswerfen und zu int casten
-            skus_series = skus_series.dropna().astype(np.int64)
-            # 4) zurück ins numpy‐Array
-            PROPENSITY_SKUS = skus_series.values
             
             productPropensityCalculator = ProductPropensityCalculator(
-                skus=PROPENSITY_SKUS,
                 max_date=max_date,
                 window_days=14,
             )

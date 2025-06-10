@@ -3,6 +3,7 @@ import pandas as pd
 
 from datetime import timedelta
 
+from baseline.aggregated_features_baseline.data_service import DataService
 from baseline.aggregated_features_baseline.constants import (EMBEDDINGS_DTYPE)
 from baseline.aggregated_features_baseline.calculators import Calculator
 
@@ -14,26 +15,15 @@ class CategoryPropensityCalculator(Calculator):
     """
     def __init__(
         self,
-        categories: np.ndarray,
         max_date: pd.Timestamp,
         window_days: int = 14,
         k: int = 10, # the number of top categories to return
     ):
-        
-        # PROPENSITY_CATEGORIES_PATH = os.path.join(
-        #     BASE_DIR, "data", "target", "popularity_propensity_category.npy"
-        # )
-
-        # raw_skus = np.load(PROPENSITY_CATEGORIES_PATH)
-        # skus_series = pd.Series(raw_skus)
-        # skus_series = pd.to_numeric(skus_series, errors="coerce")
-        # skus_series = skus_series.dropna().astype(np.int64)
-        # PROPENSITY_CATEGORIES = skus_series.values
-
-        self.categories = categories
         self.window_days = window_days
         self.max_date = max_date
         self.k = k
+        
+        self._data_service = DataService()
 
     @property
     def features_size(self) -> int:

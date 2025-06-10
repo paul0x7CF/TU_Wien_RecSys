@@ -3,6 +3,7 @@ import pandas as pd
 
 from datetime import timedelta
 
+from baseline.aggregated_features_baseline.data_service import DataService
 from baseline.aggregated_features_baseline.constants import (EMBEDDINGS_DTYPE)
 from baseline.aggregated_features_baseline.calculators import Calculator
 
@@ -14,11 +15,12 @@ class ProductPropensityCalculator(Calculator):
 
     def __init__(
         self,
-        skus: np.ndarray,
         max_date: pd.Timestamp,
         window_days: int = 14,
     ):
-        self.skus = skus
+        self._data_service = DataService()
+
+        self.skus = self._data_service.propensity_skus
         self.window_days = window_days
         self.max_date = max_date
         # Mapping SKU -> Position im Feature-Vektor
