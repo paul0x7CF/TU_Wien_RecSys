@@ -25,7 +25,7 @@ class DataService:
 
         self._load_propensity_categories()
         self._load_propensity_skus()
-        # self._load_product_properties()
+        self._load_product_properties()
 
         print("Loading data done!")
 

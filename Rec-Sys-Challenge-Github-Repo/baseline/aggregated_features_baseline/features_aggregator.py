@@ -22,6 +22,10 @@ from baseline.aggregated_features_baseline.calculators.productPropensityCalculat
 from baseline.aggregated_features_baseline.calculators.categoryPropensityCalculator import CategoryPropensityCalculator
 from baseline.aggregated_features_baseline.calculators.queryFeaturesCalculator import QueryFeaturesCalculator
 
+#from baseline.aggregated_features_baseline.calculators.churnFeaturesCalculator import ChurnFeaturesCalculator
+#from baseline.aggregated_features_baseline.calculators.productPropensityEnhancedCalculator import ProductPropensityEnhancedCalculator
+#from baseline.aggregated_features_baseline.calculators.categoryPropensityEnhancedCalculator import CategoryPropensityEnhancedCalculator
+
 
 def get_top_values(
     events: pd.DataFrame, columns: List[str], top_n: int
@@ -147,14 +151,31 @@ class FeaturesAggregator:
         Returns:
              Calculator: object which conforms to calculator interface
         """
+        max_date = df["timestamp"].max()
+        unique_values = get_top_values(df, columns, self.top_n)
+        
         if event_type is EventTypes.SEARCH_QUERY:
-            return QueryFeaturesCalculator(
-                query_column=QUERY_COLUMN, single_query=df.iloc[0][QUERY_COLUMN]
+
+            queryFeaturesCalculator = QueryFeaturesCalculator(
+                query_column=QUERY_COLUMN,
+                single_query=df.iloc[0][QUERY_COLUMN]
             )
-            
+
+            return CombinedCalculator(
+                calculators=[
+                    queryFeaturesCalculator,
+                ]
+            )
+
         elif event_type is EventTypes.PRODUCT_BUY:
-            max_date = df["timestamp"].max()
-            
+
+            statsFeaturesCalculator = StatsFeaturesCalculator(
+                num_days=self.num_days,
+                max_date=max_date,
+                columns=columns,
+                unique_values=unique_values
+            )
+
             productPropensityCalculator = ProductPropensityCalculator(
                 max_date=max_date,
                 window_days=14,
@@ -169,17 +190,54 @@ class FeaturesAggregator:
                 calculators=[
                     productPropensityCalculator,
                     categoryPropensityCalculator,
+                    statsFeaturesCalculator,
                 ]
             )
-        else:
-            max_date = df["timestamp"].max()
-            unique_values = get_top_values(df, columns, self.top_n)
-            return StatsFeaturesCalculator(
-                num_days=self.num_days,
-                max_date=max_date,
-                columns=columns,
-                unique_values=unique_values,
-            )
+
+        elif event_type is EventTypes.ADD_TO_CART:
+
+            statsFeaturesCalculator = StatsFeaturesCalculator(
+                    num_days=self.num_days,
+                    max_date=max_date,
+                    columns=columns,
+                    unique_values=unique_values
+                )
+            
+            return CombinedCalculator(
+                    calculators=[
+                        statsFeaturesCalculator,
+                    ]
+                )
+            
+        elif event_type is EventTypes.REMOVE_FROM_CART:
+
+            statsFeaturesCalculator = StatsFeaturesCalculator(
+                    num_days=self.num_days,
+                    max_date=max_date,
+                    columns=columns,
+                    unique_values=unique_values
+                )
+        
+            return CombinedCalculator(
+                    calculators=[
+                        statsFeaturesCalculator,
+                    ]
+                )
+            
+        elif event_type is EventTypes.PAGE_VISIT:
+
+            statsFeaturesCalculator = StatsFeaturesCalculator(
+                    num_days=self.num_days,
+                    max_date=max_date,
+                    columns=columns,
+                    unique_values=unique_values
+                )
+        
+            return CombinedCalculator(
+                    calculators=[
+                        statsFeaturesCalculator,
+                    ]
+                )
 
     def _filter_events_to_relevant_clients(
         self,
