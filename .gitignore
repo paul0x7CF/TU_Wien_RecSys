@@ -1,5 +1,6 @@
 # Ignore the entire data folder
 /data/
+data
 
 # Ignore models and results folders as well
 /results/
