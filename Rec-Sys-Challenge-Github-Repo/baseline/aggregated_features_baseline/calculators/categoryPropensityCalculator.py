@@ -11,7 +11,7 @@ from baseline.aggregated_features_baseline.calculators import Calculator
 
 class CategoryPropensityCalculator(Calculator):
     """
-    For each users events get the top X categories they purchased from in the last Y days
+    Calculates how many times the user purchased for any of the propensity_categories
     """
     def __init__(
         self,
@@ -25,13 +25,28 @@ class CategoryPropensityCalculator(Calculator):
         
         self._data_service = DataService()
 
+        self.categories = self._data_service.propensity_categories
+        self._category_to_idx = {int(s): i for i, s in enumerate(self.categories)}
+
     @property
     def features_size(self) -> int:
-        return self.k
+        return len(self.categories)
 
     def compute_features(self, events: pd.DataFrame) -> np.ndarray:
-        # Grenze: nur Events in [max_date - window_days, max_date]
-        start = self.max_date - timedelta(days=self.window_days)
-        recent = events[events["timestamp"] >= start]
+        startTimestamp = self.max_date - timedelta(days=self.window_days)
+        recentEvents = events[events["timestamp"] >= startTimestamp]
 
-        return np.zeros(self.features_size, dtype=EMBEDDINGS_DTYPE)
+        countsPerCategory = recentEvents["category"].value_counts()
+
+        # top k
+        # countsPerCategory = countsPerCategory.sort_values(ascending=False)
+        # topKCategories = countsPerCategory.head(self.k)
+        
+        features = np.zeros(self.features_size, dtype=EMBEDDINGS_DTYPE)
+        
+        for category, cnt in countsPerCategory.items():
+            idx = self._category_to_idx.get(int(category))
+            if idx is not None:
+                features[idx] = cnt
+
+        return features

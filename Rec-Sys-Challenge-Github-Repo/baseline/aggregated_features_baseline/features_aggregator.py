@@ -21,6 +21,8 @@ from baseline.aggregated_features_baseline.calculators.statsFeaturesCalculator i
 from baseline.aggregated_features_baseline.calculators.productPropensityCalculator import ProductPropensityCalculator
 from baseline.aggregated_features_baseline.calculators.categoryPropensityCalculator import CategoryPropensityCalculator
 from baseline.aggregated_features_baseline.calculators.queryFeaturesCalculator import QueryFeaturesCalculator
+from baseline.aggregated_features_baseline.calculators.timeSinceLastEventCalculator import TimeSinceLastEventCalculator
+from baseline.aggregated_features_baseline.calculators.averageTimeBetweenEventsCalculator import AverageTimeBetweenEventsCalculator
 
 #from baseline.aggregated_features_baseline.calculators.churnFeaturesCalculator import ChurnFeaturesCalculator
 #from baseline.aggregated_features_baseline.calculators.productPropensityEnhancedCalculator import ProductPropensityEnhancedCalculator
@@ -153,7 +155,17 @@ class FeaturesAggregator:
         """
         max_date = df["timestamp"].max()
         unique_values = get_top_values(df, columns, self.top_n)
+
+        timeSinceLastEventCalculator = TimeSinceLastEventCalculator(max_date=max_date)
+        averageTimeBetweenEventsCalculator = AverageTimeBetweenEventsCalculator(max_date=max_date)
         
+        sharedCalculator = CombinedCalculator(
+            calculators=[
+                timeSinceLastEventCalculator,
+                averageTimeBetweenEventsCalculator,
+            ]
+        )
+
         if event_type is EventTypes.SEARCH_QUERY:
 
             queryFeaturesCalculator = QueryFeaturesCalculator(
@@ -163,6 +175,7 @@ class FeaturesAggregator:
 
             return CombinedCalculator(
                 calculators=[
+                    sharedCalculator,
                     queryFeaturesCalculator,
                 ]
             )
@@ -188,6 +201,7 @@ class FeaturesAggregator:
 
             return CombinedCalculator(
                 calculators=[
+                    sharedCalculator,
                     productPropensityCalculator,
                     categoryPropensityCalculator,
                     statsFeaturesCalculator,
@@ -204,10 +218,11 @@ class FeaturesAggregator:
                 )
             
             return CombinedCalculator(
-                    calculators=[
-                        statsFeaturesCalculator,
-                    ]
-                )
+                calculators=[
+                    sharedCalculator,
+                    statsFeaturesCalculator,
+                ]
+            )
             
         elif event_type is EventTypes.REMOVE_FROM_CART:
 
@@ -219,10 +234,11 @@ class FeaturesAggregator:
                 )
         
             return CombinedCalculator(
-                    calculators=[
-                        statsFeaturesCalculator,
-                    ]
-                )
+                calculators=[
+                    sharedCalculator,
+                    statsFeaturesCalculator,
+                ]
+            )
             
         elif event_type is EventTypes.PAGE_VISIT:
 
@@ -234,10 +250,11 @@ class FeaturesAggregator:
                 )
         
             return CombinedCalculator(
-                    calculators=[
-                        statsFeaturesCalculator,
-                    ]
-                )
+                calculators=[
+                    sharedCalculator,
+                    statsFeaturesCalculator,
+                ]
+            )
 
     def _filter_events_to_relevant_clients(
         self,
