@@ -25,6 +25,7 @@ from baseline.aggregated_features_baseline.calculators.timeSinceLastEventCalcula
 from baseline.aggregated_features_baseline.calculators.averageTimeBetweenEventsCalculator import AverageTimeBetweenEventsCalculator
 from baseline.aggregated_features_baseline.calculators.userChurnTrendCalculator import UserChurnTrendCalculator
 from baseline.aggregated_features_baseline.calculators.groupedByCalculator import GroupedByCalculator
+from baseline.aggregated_features_baseline.calculators.diversityCalculator import DiversityCalculator
 
 #from baseline.aggregated_features_baseline.calculators.productPropensityEnhancedCalculator import ProductPropensityEnhancedCalculator
 #from baseline.aggregated_features_baseline.calculators.categoryPropensityEnhancedCalculator import CategoryPropensityEnhancedCalculator
@@ -217,6 +218,16 @@ class FeaturesAggregator:
                 targets=self._data_service.propensity_skus,
             )
 
+            skuDiversityCalculator = DiversityCalculator(
+                target="sku",
+                values=self._data_service.propensity_skus,
+            )
+
+            categoryDiversityCalculator = DiversityCalculator(
+                target="category",
+                values=self._data_service.propensity_categories,
+            )
+
             return CombinedCalculator(
                 calculators=[
                     sharedCalculator,
@@ -226,6 +237,8 @@ class FeaturesAggregator:
                     churnTrendCalculator,
                     timeSinceLastBuyPerCategory,
                     timeSinceLastBuyPerSKU,
+                    skuDiversityCalculator,
+                    categoryDiversityCalculator,
                 ]
             )
 
