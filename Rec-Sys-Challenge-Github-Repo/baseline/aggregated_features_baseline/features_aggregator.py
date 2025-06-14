@@ -24,8 +24,12 @@ from baseline.aggregated_features_baseline.calculators.queryFeaturesCalculator i
 from baseline.aggregated_features_baseline.calculators.timeSinceLastEventCalculator import TimeSinceLastEventCalculator
 from baseline.aggregated_features_baseline.calculators.averageTimeBetweenEventsCalculator import AverageTimeBetweenEventsCalculator
 from baseline.aggregated_features_baseline.calculators.userChurnTrendCalculator import UserChurnTrendCalculator
-from baseline.aggregated_features_baseline.calculators.groupedByCalculator import GroupedByCalculator
 from baseline.aggregated_features_baseline.calculators.diversityCalculator import DiversityCalculator
+from baseline.aggregated_features_baseline.calculators.countOfEventsCalculator import CountOfEventsCalculator
+
+
+from baseline.aggregated_features_baseline.calculators.modifiers.groupByModifier import GroupByModifier
+from baseline.aggregated_features_baseline.calculators.modifiers.inLastXDaysModifier import InLastXDaysModifier, InLastXDaysBuilder
 
 #from baseline.aggregated_features_baseline.calculators.productPropensityEnhancedCalculator import ProductPropensityEnhancedCalculator
 #from baseline.aggregated_features_baseline.calculators.categoryPropensityEnhancedCalculator import CategoryPropensityEnhancedCalculator
@@ -159,13 +163,30 @@ class FeaturesAggregator:
         max_date = df["timestamp"].max()
         unique_values = get_top_values(df, columns, self.top_n)
 
+        inLast7DaysBuilder = InLastXDaysBuilder(
+            max_date=max_date,
+            window_days=7,
+        )
+
+        inLast14DaysBuilder = InLastXDaysBuilder(
+            max_date=max_date,
+            window_days=14,
+        )
+
         timeSinceLastEventCalculator = TimeSinceLastEventCalculator(max_date=max_date)
         averageTimeBetweenEventsCalculator = AverageTimeBetweenEventsCalculator(max_date=max_date)
+
+        countOfEventsCalculator = CountOfEventsCalculator()
+        countOfEventsInLast7Days = inLast7DaysBuilder.build(countOfEventsCalculator)
+        countOfEventsInLast14Days = inLast14DaysBuilder.build(countOfEventsCalculator)
 
         sharedCalculator = CombinedCalculator(
             calculators=[
                 timeSinceLastEventCalculator,
                 averageTimeBetweenEventsCalculator,
+                countOfEventsCalculator,
+                countOfEventsInLast7Days,
+                countOfEventsInLast14Days,
             ]
         )
 
@@ -206,13 +227,13 @@ class FeaturesAggregator:
                 max_date=max_date
             )
             
-            timeSinceLastBuyPerCategory = GroupedByCalculator(
+            timeSinceLastBuyPerCategory = GroupByModifier(
                 calculator=TimeSinceLastEventCalculator(max_date=max_date),
                 group_by="category",
                 targets=self._data_service.propensity_categories,
             )
 
-            timeSinceLastBuyPerSKU = GroupedByCalculator(
+            timeSinceLastBuyPerSKU = GroupByModifier(
                 calculator=TimeSinceLastEventCalculator(max_date=max_date),
                 group_by="sku",
                 targets=self._data_service.propensity_skus,
@@ -223,10 +244,17 @@ class FeaturesAggregator:
                 values=self._data_service.propensity_skus,
             )
 
+            skuDiversityInLast7DaysCalculator = inLast7DaysBuilder.build(skuDiversityCalculator)
+            skuDiversityInLast14DaysCalculator = inLast14DaysBuilder.build(skuDiversityCalculator)
+
+
             categoryDiversityCalculator = DiversityCalculator(
                 target="category",
                 values=self._data_service.propensity_categories,
             )
+
+            categoryDiversityInLast7DaysCalculator = inLast7DaysBuilder.build(categoryDiversityCalculator)
+            categoryDiversityInLast14DaysCalculator = inLast14DaysBuilder.build(categoryDiversityCalculator)
 
             return CombinedCalculator(
                 calculators=[
@@ -238,7 +266,11 @@ class FeaturesAggregator:
                     timeSinceLastBuyPerCategory,
                     timeSinceLastBuyPerSKU,
                     skuDiversityCalculator,
+                    skuDiversityInLast7DaysCalculator,
+                    skuDiversityInLast14DaysCalculator,
                     categoryDiversityCalculator,
+                    categoryDiversityInLast7DaysCalculator,
+                    categoryDiversityInLast14DaysCalculator,
                 ]
             )
 
