@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 
 from baseline.aggregated_features_baseline.calculators import Calculator
+from baseline.aggregated_features_baseline.constants import EMBEDDINGS_DTYPE
 
 
 class UserChurnTrendCalculator(Calculator):
@@ -52,7 +53,7 @@ class UserChurnTrendCalculator(Calculator):
         days = self._compute_days_since_last_purchase(events)
         rel_drop = self._compute_relative_purchase_frequency_drop(events)
         slope = self._compute_purchase_trend_slope(events)
-        return np.array([days, rel_drop, slope], dtype=np.float32)
+        return np.array([days, rel_drop, slope], dtype=EMBEDDINGS_DTYPE)
 
     def _compute_days_since_last_purchase(self, events: pd.DataFrame) -> float:
         """
