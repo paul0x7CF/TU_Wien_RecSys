@@ -8,7 +8,7 @@ from baseline.aggregated_features_baseline.calculators import (
     CombinedCalculator
 )
 
-from baseline.aggregated_features_baseline.data_service import setup_data_service
+from baseline.aggregated_features_baseline.data_service import setup_data_service, DataService
 
 from baseline.aggregated_features_baseline.constants import (
     EventTypes,
@@ -24,6 +24,7 @@ from baseline.aggregated_features_baseline.calculators.queryFeaturesCalculator i
 from baseline.aggregated_features_baseline.calculators.timeSinceLastEventCalculator import TimeSinceLastEventCalculator
 from baseline.aggregated_features_baseline.calculators.averageTimeBetweenEventsCalculator import AverageTimeBetweenEventsCalculator
 from baseline.aggregated_features_baseline.calculators.userChurnTrendCalculator import UserChurnTrendCalculator
+from baseline.aggregated_features_baseline.calculators.groupedByCalculator import GroupedByCalculator
 
 #from baseline.aggregated_features_baseline.calculators.productPropensityEnhancedCalculator import ProductPropensityEnhancedCalculator
 #from baseline.aggregated_features_baseline.calculators.categoryPropensityEnhancedCalculator import CategoryPropensityEnhancedCalculator
@@ -76,6 +77,7 @@ class FeaturesAggregator:
         self._relevant_client_ids = relevant_client_ids
 
         setup_data_service()
+        self._data_service = DataService()
 
     @property
     def _total_dimension(self):
@@ -202,6 +204,18 @@ class FeaturesAggregator:
             churnTrendCalculator = UserChurnTrendCalculator(
                 max_date=max_date
             )
+            
+            timeSinceLastBuyPerCategory = GroupedByCalculator(
+                calculator=TimeSinceLastEventCalculator(max_date=max_date),
+                group_by="category",
+                targets=self._data_service.propensity_categories,
+            )
+
+            timeSinceLastBuyPerSKU = GroupedByCalculator(
+                calculator=TimeSinceLastEventCalculator(max_date=max_date),
+                group_by="sku",
+                targets=self._data_service.propensity_skus,
+            )
 
             return CombinedCalculator(
                 calculators=[
@@ -210,6 +224,8 @@ class FeaturesAggregator:
                     categoryPropensityCalculator,
                     statsFeaturesCalculator,
                     churnTrendCalculator,
+                    timeSinceLastBuyPerCategory,
+                    timeSinceLastBuyPerSKU,
                 ]
             )
 
