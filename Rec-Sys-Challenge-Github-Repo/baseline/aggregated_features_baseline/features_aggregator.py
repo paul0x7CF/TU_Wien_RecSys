@@ -23,8 +23,8 @@ from baseline.aggregated_features_baseline.calculators.categoryPropensityCalcula
 from baseline.aggregated_features_baseline.calculators.queryFeaturesCalculator import QueryFeaturesCalculator
 from baseline.aggregated_features_baseline.calculators.timeSinceLastEventCalculator import TimeSinceLastEventCalculator
 from baseline.aggregated_features_baseline.calculators.averageTimeBetweenEventsCalculator import AverageTimeBetweenEventsCalculator
+from baseline.aggregated_features_baseline.calculators.userChurnTrendCalculator import UserChurnTrendCalculator
 
-#from baseline.aggregated_features_baseline.calculators.churnFeaturesCalculator import ChurnFeaturesCalculator
 #from baseline.aggregated_features_baseline.calculators.productPropensityEnhancedCalculator import ProductPropensityEnhancedCalculator
 #from baseline.aggregated_features_baseline.calculators.categoryPropensityEnhancedCalculator import CategoryPropensityEnhancedCalculator
 
@@ -158,7 +158,7 @@ class FeaturesAggregator:
 
         timeSinceLastEventCalculator = TimeSinceLastEventCalculator(max_date=max_date)
         averageTimeBetweenEventsCalculator = AverageTimeBetweenEventsCalculator(max_date=max_date)
-        
+
         sharedCalculator = CombinedCalculator(
             calculators=[
                 timeSinceLastEventCalculator,
@@ -199,12 +199,17 @@ class FeaturesAggregator:
                 window_days=7,
             )
 
+            churnTrendCalculator = UserChurnTrendCalculator(
+                max_date=max_date
+            )
+
             return CombinedCalculator(
                 calculators=[
                     sharedCalculator,
                     productPropensityCalculator,
                     categoryPropensityCalculator,
                     statsFeaturesCalculator,
+                    churnTrendCalculator,
                 ]
             )
 
@@ -216,14 +221,14 @@ class FeaturesAggregator:
                     columns=columns,
                     unique_values=unique_values
                 )
-            
+
             return CombinedCalculator(
                 calculators=[
                     sharedCalculator,
                     statsFeaturesCalculator,
                 ]
             )
-            
+
         elif event_type is EventTypes.REMOVE_FROM_CART:
 
             statsFeaturesCalculator = StatsFeaturesCalculator(
@@ -232,14 +237,14 @@ class FeaturesAggregator:
                     columns=columns,
                     unique_values=unique_values
                 )
-        
+
             return CombinedCalculator(
                 calculators=[
                     sharedCalculator,
                     statsFeaturesCalculator,
                 ]
             )
-            
+
         elif event_type is EventTypes.PAGE_VISIT:
 
             statsFeaturesCalculator = StatsFeaturesCalculator(
@@ -248,7 +253,7 @@ class FeaturesAggregator:
                     columns=columns,
                     unique_values=unique_values
                 )
-        
+
             return CombinedCalculator(
                 calculators=[
                     sharedCalculator,
