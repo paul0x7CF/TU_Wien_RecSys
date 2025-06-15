@@ -7,6 +7,7 @@ import numpy as np
 
 from baseline.aggregated_features_baseline.constants import (
     EVENT_TYPE_TO_COLUMNS,
+    EventTypes,
 )
 from data_utils.utils import (
     load_with_properties,
@@ -66,10 +67,12 @@ def create_embeddings(
         Tuple[np.ndarray, np.ndarray] : generated feature matrix and the list of all
         clients in two np.ndarray's.
     """
+    cart_df = load_with_properties(data_dir=data_dir, event_type=EventTypes.ADD_TO_CART.value)
     aggregator = FeaturesAggregator(
         num_days=num_days,
         top_n=top_n,
         relevant_client_ids=relevant_client_ids,
+        cart_data=cart_df
     )
     for event_type in EVENT_TYPE_TO_COLUMNS.keys():
         logger.info("Generating features for %s event type", event_type.value)

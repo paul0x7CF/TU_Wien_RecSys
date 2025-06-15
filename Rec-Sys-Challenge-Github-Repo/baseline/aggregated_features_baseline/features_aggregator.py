@@ -26,6 +26,9 @@ from baseline.aggregated_features_baseline.calculators.averageTimeBetweenEventsC
 from baseline.aggregated_features_baseline.calculators.userChurnTrendCalculator import UserChurnTrendCalculator
 from baseline.aggregated_features_baseline.calculators.diversityCalculator import DiversityCalculator
 from baseline.aggregated_features_baseline.calculators.countOfEventsCalculator import CountOfEventsCalculator
+from baseline.aggregated_features_baseline.calculators.cartConversionCalculator import CartConversionCalculator
+from baseline.aggregated_features_baseline.calculators.popularityRatioCalculator import PopularityRatioCalculator
+
 
 
 from baseline.aggregated_features_baseline.calculators.modifiers.groupByModifier import GroupByModifier
@@ -72,6 +75,7 @@ class FeaturesAggregator:
         num_days: List[int],
         top_n: int,
         relevant_client_ids: np.ndarray,
+        cart_data: pd.DataFrame = None,
     ):
         """
         Args:
@@ -83,6 +87,7 @@ class FeaturesAggregator:
         self._aggregated_features: Dict[int, Dict[EventTypes, np.ndarray]] = {}
         self._features_sizes: Dict[EventTypes, int] = {}
         self._relevant_client_ids = relevant_client_ids
+        self.cart_data = self._filter_events_to_relevant_clients(cart_data)
 
         setup_data_service()
         self._data_service = DataService()
@@ -274,6 +279,22 @@ class FeaturesAggregator:
             categoryDiversityInLast7DaysCalculator = inLast7DaysBuilder.build(categoryDiversityCalculator)
             categoryDiversityInLast14DaysCalculator = inLast14DaysBuilder.build(categoryDiversityCalculator)
 
+            cartConversionCalculator = CartConversionCalculator(cart_data=self.cart_data)
+
+            # global Top-N (from get_top_values) by SKU and category
+            top_skus = unique_values['sku']
+            top_categories = unique_values['category']
+
+            skuPopularityCalculator = PopularityRatioCalculator(
+                top_values=top_skus,
+                column='sku'
+            )
+
+            catPopularityCalculator = PopularityRatioCalculator(
+                top_values=top_categories,
+                column='category'
+            )
+
             return CombinedCalculator(
                 calculators=[
                     sharedCalculator,
@@ -289,6 +310,9 @@ class FeaturesAggregator:
                     categoryDiversityCalculator,
                     categoryDiversityInLast7DaysCalculator,
                     categoryDiversityInLast14DaysCalculator,
+                    cartConversionCalculator,
+                    skuPopularityCalculator,
+                    catPopularityCalculator,
                 ]
             )
 
