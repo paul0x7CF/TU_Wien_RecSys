@@ -216,15 +216,31 @@ class FeaturesAggregator:
                 unique_values=unique_values
             )
 
-            productPropensityCalculator = Log1PTransformator(ProductPropensityCalculator(
-                max_date=max_date,
-                window_days=14,
-            ))
+            # productPropensityCalculator = Log1PTransformator(ProductPropensityCalculator(
+            #     max_date=max_date,
+            #     window_days=14,
+            # ))
 
-            categoryPropensityCalculator = Log1PTransformator(CategoryPropensityCalculator(
-                max_date=max_date,
-                window_days=7,
-            ))
+            # categoryPropensityCalculator = Log1PTransformator(CategoryPropensityCalculator(
+            #     max_date=max_date,
+            #     window_days=7,
+            # ))
+
+            countOfEventsPerSkuCalculator = GroupByModifier(
+                calculator=countOfEventsCalculator,
+                group_by="sku",
+                targets=self._data_service.propensity_skus,
+            )
+
+            countOfEventsPerSkuInLast14DaysCalculator = inLast14DaysBuilder.build(countOfEventsPerSkuCalculator)
+
+            countOfEventsPerCategoryCalculator = GroupByModifier(
+                calculator=countOfEventsCalculator,
+                group_by="category",
+                targets=self._data_service.propensity_categories,
+            )
+
+            countOfEventsPerCategoryInLast14DaysCalculator = inLast14DaysBuilder.build(countOfEventsPerCategoryCalculator)
 
             churnTrendCalculator = UserChurnTrendCalculator(
                 max_date=max_date
@@ -261,8 +277,8 @@ class FeaturesAggregator:
             return CombinedCalculator(
                 calculators=[
                     sharedCalculator,
-                    productPropensityCalculator,
-                    categoryPropensityCalculator,
+                    countOfEventsPerSkuInLast14DaysCalculator,
+                    countOfEventsPerCategoryInLast14DaysCalculator,
                     statsFeaturesCalculator,
                     churnTrendCalculator,
                     timeSinceLastBuyPerCategory,
