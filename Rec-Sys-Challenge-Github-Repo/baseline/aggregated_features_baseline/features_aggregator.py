@@ -29,7 +29,10 @@ from baseline.aggregated_features_baseline.calculators.countOfEventsCalculator i
 
 
 from baseline.aggregated_features_baseline.calculators.modifiers.groupByModifier import GroupByModifier
-from baseline.aggregated_features_baseline.calculators.modifiers.inLastXDaysModifier import InLastXDaysModifier, InLastXDaysBuilder
+from baseline.aggregated_features_baseline.calculators.modifiers.inLastXDaysModifier import InLastXDaysBuilder
+
+from baseline.aggregated_features_baseline.calculators.transformators.inverseTransformator import InverseTransformator
+from baseline.aggregated_features_baseline.calculators.transformators.log1PTransformator import Log1PTransformator
 
 #from baseline.aggregated_features_baseline.calculators.productPropensityEnhancedCalculator import ProductPropensityEnhancedCalculator
 #from baseline.aggregated_features_baseline.calculators.categoryPropensityEnhancedCalculator import CategoryPropensityEnhancedCalculator
@@ -173,10 +176,10 @@ class FeaturesAggregator:
             window_days=14,
         )
 
-        timeSinceLastEventCalculator = TimeSinceLastEventCalculator(max_date=max_date)
-        averageTimeBetweenEventsCalculator = AverageTimeBetweenEventsCalculator(max_date=max_date)
+        timeSinceLastEventCalculator = InverseTransformator(TimeSinceLastEventCalculator(max_date=max_date))
+        averageTimeBetweenEventsCalculator = InverseTransformator(AverageTimeBetweenEventsCalculator(max_date=max_date))
 
-        countOfEventsCalculator = CountOfEventsCalculator()
+        countOfEventsCalculator = Log1PTransformator(CountOfEventsCalculator())
         countOfEventsInLast7Days = inLast7DaysBuilder.build(countOfEventsCalculator)
         countOfEventsInLast14Days = inLast14DaysBuilder.build(countOfEventsCalculator)
 
@@ -213,28 +216,28 @@ class FeaturesAggregator:
                 unique_values=unique_values
             )
 
-            productPropensityCalculator = ProductPropensityCalculator(
+            productPropensityCalculator = Log1PTransformator(ProductPropensityCalculator(
                 max_date=max_date,
                 window_days=14,
-            )
+            ))
 
-            categoryPropensityCalculator = CategoryPropensityCalculator(
+            categoryPropensityCalculator = Log1PTransformator(CategoryPropensityCalculator(
                 max_date=max_date,
                 window_days=7,
-            )
+            ))
 
             churnTrendCalculator = UserChurnTrendCalculator(
                 max_date=max_date
             )
             
             timeSinceLastBuyPerCategory = GroupByModifier(
-                calculator=TimeSinceLastEventCalculator(max_date=max_date),
+                calculator=timeSinceLastEventCalculator,
                 group_by="category",
                 targets=self._data_service.propensity_categories,
             )
 
             timeSinceLastBuyPerSKU = GroupByModifier(
-                calculator=TimeSinceLastEventCalculator(max_date=max_date),
+                calculator=timeSinceLastEventCalculator,
                 group_by="sku",
                 targets=self._data_service.propensity_skus,
             )
@@ -246,7 +249,6 @@ class FeaturesAggregator:
 
             skuDiversityInLast7DaysCalculator = inLast7DaysBuilder.build(skuDiversityCalculator)
             skuDiversityInLast14DaysCalculator = inLast14DaysBuilder.build(skuDiversityCalculator)
-
 
             categoryDiversityCalculator = DiversityCalculator(
                 target="category",
