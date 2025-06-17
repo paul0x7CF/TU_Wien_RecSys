@@ -3,6 +3,7 @@
 # Usage: ./run.sh [--c|--v|--t|--a]
 arg="${1:-"--a"}"
 
+
 # Configuration variables
 rootDir="Rec-Sys-Challenge-Github-Repo" # Where the root of the implementation is located
 embeddingsDir="./results/embeddings"   # Directory to store embeddings
