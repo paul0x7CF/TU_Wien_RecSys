@@ -3,7 +3,7 @@
 data
 
 # Ignore models and results folders as well
-/results/
+/results/embeddings
 
 # Ignore Jupyter notebook checkpoints
 **/.ipynb_checkpoints/
