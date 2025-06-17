@@ -1,27 +1,11 @@
-Add your Documentation here. The description can be found on [TUWEL](https://tuwel.tuwien.ac.at/mod/page/view.php?id=2495021)
-
-The folder Rec-Sys-Challenge-Github-Repo contains the [Synerise RecSys Challenge 2025 Githuib-Repo](https://github.com/Synerise/recsys2025) (accessed 20. 4. 2025)
-
 # Recommender System Challenge - Group 11
 
-
-
 ## Project Setup 
-
 
 The project is executed from the following directory:
 `/home/jovyan/groups/194.035-2025S/Group_11/Group_Project`
 
-
-
-Start by making sure that a folder named 'data' exists in the root directory and contains the necessary data.
-
-
 ## Directory Structure
-
-A modular approach is used. Each calculator is implemented as a separate Python file located in:
-
-`Rec-Sys-Challenge-Github-Repo/baseline/aggregated_features_baseline/calculators/`
 
 After running the embedding creation step, the generated files (such as client_ids and embeddings) will be stored in:
 
@@ -33,10 +17,8 @@ During training, logs are automatically saved as .csv files in the following dir
 
 Later, these logs are used by the evaluation script to compute metrics and provide a summarized overview.
 
-
 The project is executed from the following directory:
 `/home/jovyan/groups/194.035-2025S/Group_11/Group_Project`
-
 
 ### Note
 
