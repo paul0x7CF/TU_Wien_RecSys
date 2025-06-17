@@ -8,26 +8,25 @@ The folder Rec-Sys-Challenge-Github-Repo contains the [Synerise RecSys Challenge
 
 ## Project Setup 
 
- **IMPORTANT! before running the scripts make sure you added the data folder in the root directory `/Group_project/data`**
+
 
 The project is executed from the following directory:
 `/home/jovyan/groups/194.035-2025S/Group_11/Group_Project`
+
+
+
+Start by making sure that a folder named 'data' exists in the root directory and contains the necessary data.
+
+
+## Directory Structure
 
 A modular approach is used. Each calculator is implemented as a separate Python file located in:
 
 `Rec-Sys-Challenge-Github-Repo/baseline/aggregated_features_baseline/calculators/`
 
-Start by making sure that a folder named 'data' exists in the root directory and contains the necessary data.
-
-Then execute the script 'run.sh' :
-
-`chmod +x run.sh`
-
-## Directory Structure
-
 After running the embedding creation step, the generated files (such as client_ids and embeddings) will be stored in:
 
-`Group_11/Group_Project/results/baseline/`
+`Group_11/Group_Project/results/embeddings/`
 
 During training, logs are automatically saved as .csv files in the following directory:
 
@@ -35,12 +34,55 @@ During training, logs are automatically saved as .csv files in the following dir
 
 Later, these logs are used by the evaluation script to compute metrics and provide a summarized overview.
 
+## Automatically Run The Scripts
+
+Go to the root directory `./Group_Project`
+
+Make sure you have the right to run the script: `chmod +x run.sh`
+
+Run the script: `./run.sh [--c|--v|--t|--a]`
+* `--c` — Create embeddings only
+* `--v` — Validate embeddings only
+* `--t` — Train model only
+* `--a` — Run **all** steps (create → validate → train)
+* *No argument* defaults to `--a` (all steps)
+  
+The scripts from the Manually section will now run automatically. <br>
+**The data path is predefined as:**<br>`"/home/jovyan/shared/194.035-2025S/data/group_project/data_new"`
+
+## Manually Run The Scripts
+
+ **IMPORTANT! before running the scripts make sure you added the data folder in the root directory `./Group_project/data`**
+
+To begin training, first navigate to the root repository directory:
+`./Group_Project`
+
+### Create Embeddings
+
+The Embeddings can be created by running the following command from the root directory:
+
+```python
+PYTHONPATH=./Rec-Sys-Challenge-Github-Repo \
+  python -m baseline.aggregated_features_baseline.create_embeddings \
+    --data-dir ./data \
+    --embeddings-dir ./results/embeddings
+```
 
 
-## Model Training 
+### Running Validation
 
-To begin training, first navigate to the repository directory:
-cd Rec-Sys-Challenge-Github-Repo
+The model can be validated by running the following command from the root directory:
+
+```python
+PYTHONPATH=./Rec-Sys-Challenge-Github-Repo \
+    python -m validator.run \
+      --data-dir ./data \
+      --embeddings-dir ./results/embeddings
+```
+
+### Model Training 
+
+
 
 Then run the following command:
 
@@ -48,7 +90,7 @@ Then run the following command:
 PYTHONPATH=./Rec-Sys-Challenge-Github-Repo \  
   python -m training_pipeline.train \
     --data-dir ./data \
-    --embeddings-dir ./results/baseline \
+    --embeddings-dir ./results/embeddings \
     --tasks churn propensity_category propensity_sku \
     --log-name ./results/logs/baseline_run \
     --accelerator gpu \
@@ -57,25 +99,6 @@ PYTHONPATH=./Rec-Sys-Challenge-Github-Repo \
 ```
 
 
-## Create Embeddings
-
-The Embeddings can be created by running the following command from the root directory:
-
-```python
-PYTHONPATH=./Rec-Sys-Challenge-Github-Repo \
-  python -m baseline.aggregated_features_baseline.create_embeddings \
-    --data-dir ./data \
-    --embeddings-dir ./results/baseline
-```
 
 
-## Running Validation
 
-The model can be validated by running the following command from the root directory:
-
-```python
-PYTHONPATH=./Rec-Sys-Challenge-Github-Repo \
-    python -m validator.run \
-      --data-dir ./data \
-      --embeddings-dir ./results/baseline
-```
