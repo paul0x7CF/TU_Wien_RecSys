@@ -17,9 +17,6 @@ During training, logs are automatically saved as .csv files in the following dir
 
 Later, these logs are used by the evaluation script to compute metrics and provide a summarized overview.
 
-The project is executed from the following directory:
-`/home/jovyan/groups/194.035-2025S/Group_11/Group_Project`
-
 ### Note
 
 Follow these steps if there are some problems with running the code from the shared directory, or you are not running on an enviroment simular to the provided jupyterhub one.

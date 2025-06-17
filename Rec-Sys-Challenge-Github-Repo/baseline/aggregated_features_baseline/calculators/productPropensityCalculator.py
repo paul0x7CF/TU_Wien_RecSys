@@ -9,8 +9,8 @@ from baseline.aggregated_features_baseline.calculators import Calculator
 
 class ProductPropensityCalculator(Calculator):
     """
-    Für jeden User und für jede SKU aus der vorgegebenen Liste
-    einen Count der product_buy-Events in den letzten 14 Tagen zurückliefern.
+      Return a count of product_buy events in the last 14 days
+      for each user and for each SKU from the specified list
     """
 
     def __init__(

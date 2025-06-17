@@ -8,18 +8,12 @@ from baseline.aggregated_features_baseline.constants import EMBEDDINGS_DTYPE
 class UserChurnTrendCalculator(Calculator):
     """
     Calculator for churn‐related trend features based on a user's purchase history.
-    Produces a 3‐dimensional feature vector:
       0. days_since_last_purchase          – Days since the user's most recent purchase
       1. relative_purchase_frequency_drop  – Ratio of purchases in last 14 days to last 30 days
       2. purchase_trend_slope              – Slope of daily purchase counts over the last 30 days
     """
 
     def __init__(self, max_date: pd.Timestamp):
-        """
-        Args:
-            max_date (pd.Timestamp): Reference timestamp (typically the most recent event date in the dataset).
-        """
-        # store the “current” time for all churn calculations
         self.now = max_date
 
     @property
@@ -38,17 +32,13 @@ class UserChurnTrendCalculator(Calculator):
 
         Parameters
         ----------
-        events : pd.DataFrame
-            DataFrame containing this user's purchase events (already filtered
-            to 'product_buy'), with at least a 'timestamp' column.
+        events : DataFrame containing this user's purchase events 'product_buy'
 
         Returns
         -------
-        np.ndarray
-            A float32 array of shape (3,) in the order:
-            [days_since_last_purchase,
-             relative_purchase_frequency_drop,
-             purchase_trend_slope]
+        [days_since_last_purchase,
+        relative_purchase_frequency_drop,
+        purchase_trend_slope]
         """
         days = self._compute_days_since_last_purchase(events)
         rel_drop = self._compute_relative_purchase_frequency_drop(events)
