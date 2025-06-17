@@ -6,7 +6,7 @@ The project is executed from the following directory:
 `/home/jovyan/groups/194.035-2025S/Group_11/Group_Project`
 
 The embedding produced by the implemented calculators is located at:
-`/home/jovyan/groups/194.035-2025S/Group_11/embeddings`
+`/home/jovyan/groups/194.035-2025S/Group_11/submission`
 
 
 ## Directory Structure
