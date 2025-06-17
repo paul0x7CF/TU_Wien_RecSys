@@ -5,6 +5,10 @@
 The project is executed from the following directory:
 `/home/jovyan/groups/194.035-2025S/Group_11/Group_Project`
 
+The embedding produced by the implemented calculators is located at:
+`/home/jovyan/groups/194.035-2025S/Group_11/embeddings`
+
+
 ## Directory Structure
 
 After running the embedding creation step, the generated files (such as client_ids and embeddings) will be stored in:
@@ -16,6 +20,7 @@ During training, logs are automatically saved as .csv files in the following dir
 `results/logs/`
 
 Later, these logs are used by the evaluation script to compute metrics and provide a summarized overview.
+
 
 ### Note
 
